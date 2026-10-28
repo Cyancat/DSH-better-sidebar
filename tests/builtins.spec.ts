@@ -290,13 +290,15 @@ describe('built-in file viewer registrations', () => {
     expect(service.matchFileViewer('index.HTML')?.id).toBe('html')
   })
 
-  it('only html declares browserUrl, and it IS the sandboxed html route URL', () => {
+  it('html and Markdown declare browserUrl; jsonl and code do not', () => {
     const { service } = setup()
     const viewers = service.getFileViewers()
     const html = viewers.find(v => v.id === 'html')!
+    const markdown = viewers.find(v => v.id === 'markdown')!
     expect(html.browserUrl).toBeDefined()
+    expect(markdown.browserUrl).toBeDefined()
     // The browser cannot meaningfully render these: no button.
-    for (const id of ['markdown', 'jsonl', 'code']) {
+    for (const id of ['jsonl', 'code']) {
       expect(viewers.find(v => v.id === id)?.browserUrl, id).toBeUndefined()
     }
     // Absolute and page-prefix safe (hostRouteUrl + encodeHtmlUrl), not a
@@ -307,6 +309,13 @@ describe('built-in file viewer registrations', () => {
     // A relative path resolves against the session cwd exactly like htmlUrl.
     expect(html.browserUrl!({ sessionId: 's1', cwd: '/ws' }, 'sub/page.html'))
       .toBe('http://localhost/sidebar/html/s1/ws/sub/page.html')
+    // Markdown rides the inline media route (same URL as the row menu). The
+    // route answers text/markdown, so the tab shows the SOURCE text; the
+    // sidebar stays the rendered reading surface.
+    expect(markdown.browserUrl!({ sessionId: 's1', cwd: '/ws' }, '/ws/README.md'))
+      .toBe('http://localhost/sidebar/file?sessionId=s1&path=%2Fws%2FREADME.md&cwd=%2Fws')
+    expect(markdown.browserUrl!({ sessionId: 's1', cwd: '/ws' }, 'docs/guide.markdown'))
+      .toBe('http://localhost/sidebar/file?sessionId=s1&path=%2Fws%2Fdocs%2Fguide.markdown&cwd=%2Fws')
   })
 
   it('jsonl claims jsonl/ndjson before the catch-all', () => {

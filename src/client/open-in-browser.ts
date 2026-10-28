@@ -1,6 +1,7 @@
 /**
- * The file tree's (and search results') "open in browser" hand-off for formats
- * a real browser tab can do something useful with.
+ * The "open in browser" hand-off for formats a browser tab can do something
+ * useful with. Shared by the file tree / search-result row menus and the
+ * Markdown editor header:
  *
  * - **PDF** — the host's `HOST_OWNED_EXTS` takes .pdf away from this plugin's
  *   editor entirely, so there is no editor header to hang a button on; the row
@@ -8,17 +9,16 @@
  * - **Markdown** — browsers have no Markdown renderer, so the new tab shows
  *   the SOURCE text (the media route answers `text/markdown; charset=utf-8`;
  *   Chromium prints it in a `<pre>`). The sidebar's rendered preview stays the
- *   reading surface; this row is for handing the file to the browser (find /
- *   print / translate / a reader extension). The markdown editor's header
- *   deliberately still has no button — see the guide.
+ *   reading surface; the row menu and the editor header both hand the file to
+ *   the browser (find / print / translate / a reader extension).
  *
  * The panel is Web-only: `canOpenInBrowser()` (desktop-env.ts) gates every
  * caller, because a desktop shell cannot hand a `dsh-app://` popup to the
  * system browser and has no cookie-bearing public URL to give it either.
  *
- * Kept as pure helpers (no React, no component state) so the file tree today
- * and any other row-menu surface later share one definition of "openable",
- * one URL builder, and one popup call — instead of drifting copies.
+ * Kept as pure helpers (no React, no component state) so every surface shares
+ * one definition of "openable", one URL builder, and one popup call — instead
+ * of drifting copies.
  */
 import { mediaUrl, type SessionScope } from './api.ts'
 import { extOf } from './paths.ts'

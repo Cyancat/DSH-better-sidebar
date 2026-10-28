@@ -6,12 +6,11 @@
  * PDF is the original case: `HOST_OWNED_EXTS` gives .pdf to the host's
  * document preview, so the file never reaches this plugin's EditorHost and the
  * editor header's `browserUrl` button cannot cover it. Markdown reaches the
- * plugin's own editor, but browsers have no Markdown renderer — the new tab
- * shows the source text — so this row is the only hand-off. The row menu is
- * the entry for both. It must appear ONLY for those types, be hidden in the
- * desktop shell (see `canOpenInBrowser`), open the EXACT `mediaUrl()` URL with
- * `_blank` + `noopener`, and close nothing (the preview tab belongs to the
- * host).
+ * plugin's own editor, whose header now declares the same `browserUrl`; the
+ * row menu is the other entry (and the only one for PDF). Both must appear
+ * ONLY for those types, be hidden in the desktop shell (see
+ * `canOpenInBrowser`), open the EXACT `mediaUrl()` URL with `_blank` +
+ * `noopener`, and close nothing (the preview tab belongs to the host).
  */
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'

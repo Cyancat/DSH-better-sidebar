@@ -1,7 +1,7 @@
 /**
- * The shared "open in browser" vocabulary used by the file tree's row menu and
- * the search results' menu: the extension allow-list, the inline media URL,
- * and the popup call.
+ * The shared "open in browser" vocabulary used by the file tree's row menu,
+ * the search results' menu and the Markdown editor header: the extension
+ * allow-list, the inline media URL, and the popup call.
  *
  * The two properties that matter beyond the obvious:
  * - the URL must be the SAME page-prefix-safe media URL the rest of the
