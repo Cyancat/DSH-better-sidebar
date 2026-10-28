@@ -1,13 +1,14 @@
 /**
- * The shared "open in browser" vocabulary used by the file tree's PDF row
- * (and, later, any other row-menu surface): the extension allow-list, the
- * inline media URL, and the popup call.
+ * The shared "open in browser" vocabulary used by the file tree's row menu and
+ * the search results' menu: the extension allow-list, the inline media URL,
+ * and the popup call.
  *
  * The two properties that matter beyond the obvious:
  * - the URL must be the SAME page-prefix-safe media URL the rest of the
  *   plugin builds (`mediaUrl` → `hostRouteUrl`), never a hand-pasted origin —
  *   a reverse proxy serves the GUI under a directory prefix;
- * - `?download=1` is NOT used: the point is the browser's own inline viewer.
+ * - `?download=1` is NOT used: the point is the browser's own inline rendering
+ *   (PDF viewer / text source), not a save.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 // First import: the helper's modules probe document/window at call time.
@@ -40,19 +41,29 @@ afterEach(() => {
 })
 
 describe('isBrowserOpenablePath', () => {
-  it('accepts PDF only, case-insensitively', () => {
+  it('accepts PDF and Markdown, case-insensitively', () => {
     expect(isBrowserOpenablePath('/ws/manual.pdf')).toBe(true)
     expect(isBrowserOpenablePath('/ws/MANUAL.PDF')).toBe(true)
     expect(isBrowserOpenablePath('/ws/a.PdF')).toBe(true)
+    expect(isBrowserOpenablePath('/ws/README.md')).toBe(true)
+    expect(isBrowserOpenablePath('/ws/NOTES.MD')).toBe(true)
+    expect(isBrowserOpenablePath('/ws/guide.markdown')).toBe(true)
+    expect(isBrowserOpenablePath('/ws/guide.Markdown')).toBe(true)
     expect(BROWSER_OPENABLE_EXTS.has('pdf')).toBe(true)
+    expect(BROWSER_OPENABLE_EXTS.has('md')).toBe(true)
+    expect(BROWSER_OPENABLE_EXTS.has('markdown')).toBe(true)
   })
 
   it('rejects other files, lookalike extensions and extensionless names', () => {
-    for (const path of ['/ws/a.ts', '/ws/a.pdfx', '/ws/a.pdf.txt', '/ws/README', '/ws/pdf', '/ws/xhtml']) {
+    for (const path of [
+      '/ws/a.ts', '/ws/a.pdfx', '/ws/a.pdf.txt', '/ws/a.mdx', '/ws/a.md.txt',
+      '/ws/README', '/ws/pdf', '/ws/md', '/ws/xhtml',
+    ]) {
       expect(isBrowserOpenablePath(path), path).toBe(false)
     }
     // A dot in a DIRECTORY name is not an extension.
     expect(isBrowserOpenablePath('/ws/dir.pdf/file')).toBe(false)
+    expect(isBrowserOpenablePath('/ws/docs.md/file')).toBe(false)
   })
 })
 

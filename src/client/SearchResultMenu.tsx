@@ -8,9 +8,9 @@
  *
  * Entries, by target (see docs/cyan/2026-10-22-search-results-context-menu-plan.md
  * §2.2; the plan file itself is committed with this feature):
- * - file in the cwd: open / new tab / side / browser (PDF, Web only) /
- *   download / reveal in file manager / reveal in tree / copy relative /
- *   copy absolute;
+ * - file in the cwd: open / new tab / side / browser (PDF, Markdown, Web
+ *   only) / download / reveal in file manager / reveal in tree / copy
+ *   relative / copy absolute;
  * - file outside the cwd: the same minus reveal-in-tree and copy-relative
  *   (the tree is cwd-rooted and the host's workspace fence owns the rest);
  * - directory in the cwd: reveal in tree / file manager / copy relative /
@@ -19,8 +19,8 @@
  * No mutation rows, no multi-selection, no drag: flat search results are not
  * the tree's selection.
  *
- * The PDF action shares `open-in-browser.ts` with the file tree's row menu, so
- * both entries open the same inline `mediaUrl()` URL with `_blank` +
+ * The browser action shares `open-in-browser.ts` with the file tree's row
+ * menu, so both entries open the same inline `mediaUrl()` URL with `_blank` +
  * `noopener` and both hide in the desktop shell (`canOpenInBrowser`).
  */
 import {
@@ -84,7 +84,7 @@ function copyText(text: string, onDone: () => void): void {
 function menuEntries(props: SearchResultMenuProps, target: SearchResultMenuTarget): MenuEntry[] {
   const { cwd, onOpenNewTab, onOpenSide, onRevealInFileManager } = props
   const inWorkspace = cwd !== undefined && isWithinWorkspace(cwd, target.path)
-  const isPdf = !target.isDir && isBrowserOpenablePath(target.path)
+  const isBrowserOpenable = !target.isDir && isBrowserOpenablePath(target.path)
   const groups: MenuEntry[][] = []
 
   if (target.isDir) {
@@ -104,10 +104,10 @@ function menuEntries(props: SearchResultMenuProps, target: SearchResultMenuTarge
     if (onOpenSide !== undefined) {
       openEscapes.push({ id: 'search-side', label: t('openFileSide'), icon: <IconFolderOpenRegular size={14} /> })
     }
-    // A real browser tab for types the browser renders natively (PDF);
+    // A real browser tab for browser-displayable types (PDF, Markdown);
     // zero rows for every other file and in the desktop shell.
-    if (isPdf && canOpenInBrowser()) {
-      openEscapes.push({ id: 'search-pdf-browser', label: t('browserOpenExternal'), icon: <VscLinkExternal size={14} /> })
+    if (isBrowserOpenable && canOpenInBrowser()) {
+      openEscapes.push({ id: 'search-browser', label: t('browserOpenExternal'), icon: <VscLinkExternal size={14} /> })
     }
     if (openEscapes.length > 0) groups.push(openEscapes)
     groups.push([
@@ -188,7 +188,7 @@ export function SearchResultMenu(props: SearchResultMenuProps) {
           props.onOpenSide?.(picked.path)
           return
         }
-        if (id === 'search-pdf-browser') {
+        if (id === 'search-browser') {
           if (!openBrowserTab(browserOpenUrl(scope, picked.path))) fail(picked.path)
           return
         }

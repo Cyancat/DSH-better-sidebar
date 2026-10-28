@@ -106,7 +106,7 @@ function fileUrl(origin: string, workspace: string, path: string, extra: Record<
 
 describe('mediaHeadersFor: the inline/attachment split', () => {
   it('sandboxes every inline type, not just SVG', () => {
-    for (const path of ['/ws/page.html', '/ws/vector.svg', '/ws/note.txt', '/ws/photo.png']) {
+    for (const path of ['/ws/page.html', '/ws/vector.svg', '/ws/note.txt', '/ws/photo.png', '/ws/README.md']) {
       const headers = mediaHeadersFor(path, false)
       expect(headers['content-security-policy'], path).toBe(MEDIA_INLINE_CSP)
       expect(headers['x-content-type-options'], path).toBe('nosniff')
@@ -116,6 +116,12 @@ describe('mediaHeadersFor: the inline/attachment split', () => {
     }
     expect(mediaHeadersFor('/ws/page.html', false)['content-type']).toBe('text/html')
     expect(mediaHeadersFor('/ws/photo.png', false)['content-type']).toBe('image/png')
+    // Markdown must not fall through to the octet-stream default: that would
+    // make the "open in browser" tab a download. The charset keeps non-ASCII
+    // prose readable (bare text/* would decode as windows-1252).
+    expect(mediaHeadersFor('/ws/README.md', false)['content-type']).toBe('text/markdown; charset=utf-8')
+    expect(mediaHeadersFor('/ws/guide.markdown', false)['content-type']).toBe('text/markdown; charset=utf-8')
+    expect(mediaHeadersFor('/ws/guide.markdown', true)['content-type']).toBe('text/markdown; charset=utf-8')
   })
 
   it('pins the exact CSP: opaque origin, scripts and downloads, no same-origin', () => {

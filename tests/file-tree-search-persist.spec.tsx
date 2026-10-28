@@ -403,20 +403,29 @@ describe('TreePanel search result context menu', () => {
     expect(resultsBody(harness.container).hasAttribute('hidden')).toBe(true)
   })
 
-  it('offers the PDF browser row and opens the exact inline media URL', async () => {
-    fsSearch.mockResolvedValue({ matches: ['manual.pdf'], dirs: [], truncated: false })
+  it('offers the browser row for PDF and Markdown and opens the exact inline media URL', async () => {
+    fsSearch.mockResolvedValue({ matches: ['manual.pdf', 'readme.md'], dirs: [], truncated: false })
     harness = mountPanel()
     await act(async () => {})
-    await search(harness.container, 'manual')
+    await search(harness.container, 'ma')
 
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     try {
-      await openMenu(rowByText(harness.container, 'manual.pdf'))
-      expect(menuLabels()).toContain('Open in browser')
-      await clickMenuitem('Open in browser')
-      expect(open).toHaveBeenCalledTimes(1)
-      expect(open).toHaveBeenCalledWith(
+      for (const name of ['manual.pdf', 'readme.md']) {
+        await openMenu(rowByText(harness.container, name))
+        expect(menuLabels(), name).toContain('Open in browser')
+        await clickMenuitem('Open in browser')
+      }
+      expect(open).toHaveBeenCalledTimes(2)
+      expect(open).toHaveBeenNthCalledWith(
+        1,
         mediaUrlOf({ sessionId: 's1' }, '/tmp/manual.pdf'),
+        '_blank',
+        'noopener',
+      )
+      expect(open).toHaveBeenNthCalledWith(
+        2,
+        mediaUrlOf({ sessionId: 's1' }, '/tmp/readme.md'),
         '_blank',
         'noopener',
       )
@@ -425,7 +434,7 @@ describe('TreePanel search result context menu', () => {
     }
   })
 
-  it('never offers the browser row for a non-PDF hit or in the desktop shell', async () => {
+  it('never offers the browser row for a non-displayable hit or in the desktop shell', async () => {
     fsSearch.mockResolvedValue({ matches: ['a.ts', 'manual.pdf'], dirs: [], truncated: false })
     harness = mountPanel()
     await act(async () => {})
@@ -448,12 +457,12 @@ describe('TreePanel search result context menu', () => {
   })
 
   it('hides reveal-in-tree and copy-relative for a hit outside the cwd', async () => {
-    fsSearch.mockResolvedValue({ matches: ['/elsewhere/notes.md'], dirs: [], truncated: false })
+    fsSearch.mockResolvedValue({ matches: ['/elsewhere/notes.txt'], dirs: [], truncated: false })
     harness = mountPanel({ openInApp: fakeOpenInApp(), onOpenFileNewTab: vi.fn(), onOpenFileSide: vi.fn() })
     await act(async () => {})
     await search(harness.container, 'notes')
 
-    await openMenu(rowByText(harness.container, '/elsewhere/notes.md'))
+    await openMenu(rowByText(harness.container, '/elsewhere/notes.txt'))
     expect(menuLabels()).toEqual([
       'Open',
       'Open in New Tab',

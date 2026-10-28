@@ -125,6 +125,12 @@ const MEDIA_TYPES: Record<string, string> = {
   '.pdf': 'application/pdf',
   '.html': 'text/html',
   '.htm': 'text/html',
+  // Markdown has no native browser renderer: the tab shows the source in a
+  // <pre>. The charset is explicit because a bare text/* response falls back
+  // to windows-1252 and mangles non-ASCII prose — while octet-stream (the
+  // unknown-type fallback) would make the tab download the file instead.
+  '.md': 'text/markdown; charset=utf-8',
+  '.markdown': 'text/markdown; charset=utf-8',
 }
 
 /** Content type served by /sidebar/file (binary-safe fallback for unknowns). */
@@ -145,8 +151,8 @@ export const MEDIA_INLINE_CSP = "sandbox allow-scripts allow-downloads; object-s
  *
  * INLINE responses are also navigated TOP-LEVEL (the editor header's "open in
  * browser" button opens the media URL in a real new browser tab for viewers
- * declaring `browserUrl`, and the file tree does the same for PDF rows):
- * without a boundary a workspace .html / .svg would execute scripts
+ * declaring `browserUrl`, and the file tree does the same for PDF and Markdown
+ * rows): without a boundary a workspace .html / .svg would execute scripts
  * SAME-ORIGIN with the GUI. Every inline response therefore carries the CSP
  * sandbox directive (opaque origin even on a top-level load) plus nosniff and
  * no-referrer — the same defense-in-depth as the /sidebar/html route. The CSP

@@ -1,8 +1,16 @@
 /**
- * The file tree's "open in browser" hand-off for formats only the browser can
- * render itself. PDF is the first (and currently only) entry: the host's
- * `HOST_OWNED_EXTS` takes .pdf away from this plugin's editor entirely, so
- * there is no editor header to hang a button on — the row menu is the entry.
+ * The file tree's (and search results') "open in browser" hand-off for formats
+ * a real browser tab can do something useful with.
+ *
+ * - **PDF** — the host's `HOST_OWNED_EXTS` takes .pdf away from this plugin's
+ *   editor entirely, so there is no editor header to hang a button on; the row
+ *   menu is the entry, and the browser's own PDF viewer does the rendering.
+ * - **Markdown** — browsers have no Markdown renderer, so the new tab shows
+ *   the SOURCE text (the media route answers `text/markdown; charset=utf-8`;
+ *   Chromium prints it in a `<pre>`). The sidebar's rendered preview stays the
+ *   reading surface; this row is for handing the file to the browser (find /
+ *   print / translate / a reader extension). The markdown editor's header
+ *   deliberately still has no button — see the guide.
  *
  * The panel is Web-only: `canOpenInBrowser()` (desktop-env.ts) gates every
  * caller, because a desktop shell cannot hand a `dsh-app://` popup to the
@@ -15,8 +23,9 @@
 import { mediaUrl, type SessionScope } from './api.ts'
 import { extOf } from './paths.ts'
 
-/** Types a browser can render natively; PDF is the first entry. */
-export const BROWSER_OPENABLE_EXTS: ReadonlySet<string> = new Set(['pdf'])
+/** Types with a row-menu entry: browsers render PDF natively and print
+ *  Markdown source as text (never a rendered page). */
+export const BROWSER_OPENABLE_EXTS: ReadonlySet<string> = new Set(['pdf', 'md', 'markdown'])
 
 /** Case-insensitive, dot-safe extension check. */
 export function isBrowserOpenablePath(path: string): boolean {
@@ -24,7 +33,7 @@ export function isBrowserOpenablePath(path: string): boolean {
 }
 
 /** Authenticated inline media URL for a real browser tab (never a download:
- *  the browser's own PDF viewer is the point). */
+ *  the browser's own PDF viewer / its inline text rendering is the point). */
 export function browserOpenUrl(scope: SessionScope, path: string): string {
   return mediaUrl(scope, path)
 }

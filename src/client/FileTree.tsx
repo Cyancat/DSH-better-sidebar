@@ -27,12 +27,13 @@
  * (appends `@<relative path>` to the composer draft), and right-click opens a
  * context menu: file rows offer the caller's open escapes (new tab / to the
  * side, only when the callbacks exist), the host's "open in app" section, an
- * "open in browser" action for PDFs (a real browser tab; hidden in the desktop
- * shell — see open-in-browser.ts) and a download action (the host serves raw
- * bytes, binary-safe); directory rows offer "upload here", "new folder" and
- * "new file" (an inline editor at the top of that level; the two creators are
- * mutually exclusive); every row can copy the relative or absolute path (with
- * a brief "copied" label replacing the button after a successful write).
+ * "open in browser" action for PDF and Markdown files (a real browser tab;
+ * hidden in the desktop shell — see open-in-browser.ts) and a download action
+ * (the host serves raw bytes, binary-safe); directory rows offer "upload
+ * here", "new folder" and "new file" (an inline editor at the top of that
+ * level; the two creators are mutually exclusive); every row can copy the
+ * relative or absolute path (with a brief "copied" label replacing the button
+ * after a successful write).
  *
  * Rows are memoized components (FileRow / DirRow) fed by stable callbacks and
  * per-row booleans, so a copy flash, a drag target or a selection change only
@@ -1701,7 +1702,7 @@ export function FileTree(props: {
   }
 
   /**
-   * "Open in browser" for a row the browser renders natively (PDF only): one
+   * "Open in browser" for a row the browser can display (PDF, Markdown): one
    * READ-ONLY row, never on a directory, and hidden in the desktop shell —
    * `canOpenInBrowser()` is the same gate the editor header's button uses.
    * Kept out of the JSX so the condition (and its zero/one result) is testable.
@@ -1727,12 +1728,12 @@ export function FileTree(props: {
   }
 
   /**
-   * Hand a browser-renderable file (PDF) to a REAL new browser tab through the
-   * inline media route. The environment gate lives at the menu-item level; this
-   * only launches and reports. No tab is closed: the file's preview tab is the
-   * HOST's, not one this plugin may close.
+   * Hand a browser-displayable file (PDF, Markdown) to a REAL new browser tab
+   * through the inline media route. The environment gate lives at the
+   * menu-item level; this only launches and reports. No tab is closed: the
+   * file's preview tab is the HOST's, not one this plugin may close.
    */
-  const openPdfInBrowser = (path: string): void => {
+  const openInBrowser = (path: string): void => {
     if (!openBrowserTab(browserOpenUrl({ sessionId, cwd }, path))) reportOpenFailure(path)
   }
 
@@ -2340,8 +2341,8 @@ export function FileTree(props: {
           ...(rowMenu?.isDir === false && onOpenFileSide !== undefined
             ? [{ id: 'open-side', label: t('openFileSide'), icon: <IconFolderOpenRegular size={14} /> }]
             : []),
-          // A real browser tab for types the browser renders natively (PDF);
-          // zero rows on every other file, on directories, and in the desktop
+          // A real browser tab for displayable types (PDF, Markdown); zero
+          // rows on every other file, on directories, and in the desktop
           // shell. Placed after the sidebar escapes, before Download.
           ...(rowMenu === null ? [] : openInBrowserEntries(rowMenu)),
           // Download applies to files only (the host route refuses directories).
@@ -2415,7 +2416,7 @@ export function FileTree(props: {
             return
           }
           if (id === 'open-in-browser') {
-            openPdfInBrowser(target.path)
+            openInBrowser(target.path)
             return
           }
           if (id === 'download') {

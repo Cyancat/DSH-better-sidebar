@@ -1,13 +1,17 @@
 /**
- * The file tree's "open in browser" row: a PDF-only, read-only action that
- * hands the file to a REAL browser tab through the inline media route.
+ * The file tree's "open in browser" row: a READ-ONLY action for PDF and
+ * Markdown that hands the file to a REAL browser tab through the inline media
+ * route.
  *
- * PDF is the case, not an example: `HOST_OWNED_EXTS` gives .pdf to the host's
+ * PDF is the original case: `HOST_OWNED_EXTS` gives .pdf to the host's
  * document preview, so the file never reaches this plugin's EditorHost and the
- * editor header's `browserUrl` button cannot cover it. The row menu is the
- * entry. It must appear ONLY for PDF files, be hidden in the desktop shell
- * (see `canOpenInBrowser`), open the EXACT `mediaUrl()` URL with `_blank` +
- * `noopener`, and close nothing (the preview tab belongs to the host).
+ * editor header's `browserUrl` button cannot cover it. Markdown reaches the
+ * plugin's own editor, but browsers have no Markdown renderer — the new tab
+ * shows the source text — so this row is the only hand-off. The row menu is
+ * the entry for both. It must appear ONLY for those types, be hidden in the
+ * desktop shell (see `canOpenInBrowser`), open the EXACT `mediaUrl()` URL with
+ * `_blank` + `noopener`, and close nothing (the preview tab belongs to the
+ * host).
  */
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -36,6 +40,7 @@ vi.mock('../src/client/api.ts', () => ({
         entries: [
           { name: 'sub', path: '/tmp/sub', isDir: true },
           { name: 'report.pdf', path: '/tmp/report.pdf', isDir: false },
+          { name: 'notes.md', path: '/tmp/notes.md', isDir: false },
           { name: 'a.ts', path: '/tmp/a.ts', isDir: false },
           { name: 'paper.txt', path: '/tmp/paper.txt', isDir: false },
         ],
@@ -121,16 +126,25 @@ afterEach(() => {
 })
 
 describe('FileTree open-in-browser row', () => {
-  it('offers the PDF row and opens the exact media URL in a new tab', async () => {
+  it('offers the row for PDF and Markdown and opens the exact media URL', async () => {
     harness = await mountTree()
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     try {
-      await openMenu(harness.container, 'report.pdf')
-      expect(menuLabels()).toContain('Open in browser')
-      clickMenuitem('Open in browser')
-      expect(open).toHaveBeenCalledTimes(1)
-      expect(open).toHaveBeenCalledWith(
+      for (const name of ['report.pdf', 'notes.md']) {
+        await openMenu(harness.container, name)
+        expect(menuLabels(), name).toContain('Open in browser')
+        clickMenuitem('Open in browser')
+      }
+      expect(open).toHaveBeenCalledTimes(2)
+      expect(open).toHaveBeenNthCalledWith(
+        1,
         mediaUrlOf({ sessionId: 's1' }, '/tmp/report.pdf'),
+        '_blank',
+        'noopener',
+      )
+      expect(open).toHaveBeenNthCalledWith(
+        2,
+        mediaUrlOf({ sessionId: 's1' }, '/tmp/notes.md'),
         '_blank',
         'noopener',
       )
@@ -156,7 +170,7 @@ describe('FileTree open-in-browser row', () => {
     Object.defineProperty(document, 'baseURI', { value: 'dsh-app://app/', configurable: true, writable: true })
     try {
       await openMenu(harness.container, 'report.pdf')
-      // The PDF row still gets its normal menu; only the browser action hides.
+      // The row keeps its normal menu; only the browser action hides.
       expect(menuLabels()).toContain('Download')
       expect(menuLabels()).not.toContain('Open in browser')
     } finally {

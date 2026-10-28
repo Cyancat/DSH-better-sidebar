@@ -85,8 +85,10 @@ interface FakeContext {
 let lastMountedRoutes: SidebarWebRoute[] = []
 
 describe('host plugin smoke', () => {
-  it('serves PDF with the browser-native content type', () => {
+  it('serves PDF and Markdown with browser-displayable content types', () => {
     expect(mediaTypeForPath('/work/report.PDF')).toBe('application/pdf')
+    expect(mediaTypeForPath('/work/README.md')).toBe('text/markdown; charset=utf-8')
+    expect(mediaTypeForPath('/work/guide.MARKDOWN')).toBe('text/markdown; charset=utf-8')
     expect(mediaTypeForPath('/work/archive.bin')).toBe('application/octet-stream')
   })
 
