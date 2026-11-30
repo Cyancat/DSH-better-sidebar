@@ -403,7 +403,7 @@ describe('TreePanel search result context menu', () => {
     expect(resultsBody(harness.container).hasAttribute('hidden')).toBe(true)
   })
 
-  it('offers the browser row for PDF and Markdown and opens the exact inline media URL', async () => {
+  it('offers the browser row for PDF and Markdown and opens the exact open-in-browser URL', async () => {
     fsSearch.mockResolvedValue({ matches: ['manual.pdf', 'readme.md'], dirs: [], truncated: false })
     harness = mountPanel()
     await act(async () => {})
@@ -423,9 +423,11 @@ describe('TreePanel search result context menu', () => {
         '_blank',
         'noopener',
       )
+      // Markdown: the media URL plus the decorative file-name segment that
+      // lets a reader extension match (the mock `mediaUrl` cannot add it).
       expect(open).toHaveBeenNthCalledWith(
         2,
-        mediaUrlOf({ sessionId: 's1' }, '/tmp/readme.md'),
+        'http://host.test/sidebar/file/readme.md?sessionId=s1&path=%2Ftmp%2Freadme.md',
         '_blank',
         'noopener',
       )

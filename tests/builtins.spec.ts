@@ -309,13 +309,14 @@ describe('built-in file viewer registrations', () => {
     // A relative path resolves against the session cwd exactly like htmlUrl.
     expect(html.browserUrl!({ sessionId: 's1', cwd: '/ws' }, 'sub/page.html'))
       .toBe('http://localhost/sidebar/html/s1/ws/sub/page.html')
-    // Markdown rides the inline media route (same URL as the row menu). The
-    // route answers text/markdown, so the tab shows the SOURCE text; the
-    // sidebar stays the rendered reading surface.
+    // Markdown rides the inline media route (same URL as the row menu), with
+    // its file name appended so a reader extension can match `*://*/*.md`.
+    // The route answers text/markdown, so the tab still shows the SOURCE text
+    // when no extension is installed; the sidebar stays the reading surface.
     expect(markdown.browserUrl!({ sessionId: 's1', cwd: '/ws' }, '/ws/README.md'))
-      .toBe('http://localhost/sidebar/file?sessionId=s1&path=%2Fws%2FREADME.md&cwd=%2Fws')
+      .toBe('http://localhost/sidebar/file/README.md?sessionId=s1&path=%2Fws%2FREADME.md&cwd=%2Fws')
     expect(markdown.browserUrl!({ sessionId: 's1', cwd: '/ws' }, 'docs/guide.markdown'))
-      .toBe('http://localhost/sidebar/file?sessionId=s1&path=%2Fws%2Fdocs%2Fguide.markdown&cwd=%2Fws')
+      .toBe('http://localhost/sidebar/file/guide.markdown?sessionId=s1&path=%2Fws%2Fdocs%2Fguide.markdown&cwd=%2Fws')
   })
 
   it('jsonl claims jsonl/ndjson before the catch-all', () => {

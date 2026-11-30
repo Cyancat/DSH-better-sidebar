@@ -504,7 +504,9 @@ interface FileViewerDescriptor {
   load?: (path: string, scope: SessionScope, signal?: AbortSignal) => Promise<unknown>
   /** 浏览器可原生渲染的绝对 http(s) URL：声明后编辑器 header 出现
    *  「在浏览器中打开」按钮（真实新 Tab）；缺省＝该类型在浏览器里没有意义
-   *  （文本/代码/二进制），按钮不出现。用 hostRouteUrl() 生成，桌面壳不显示 */
+   *  （文本/代码/二进制），按钮不出现。用 hostRouteUrl() 生成，桌面壳不显示。
+   *  内置 markdown 的 URL 会追加文件名尾段（`/sidebar/file/README.md?…`），
+   *  供阅读器扩展按 path 后缀匹配；媒体路由只看 query，响应不变 */
   browserUrl?: (scope: SessionScope, path: string) => string
   /** 声明式设置（v0.4.1+）：形状同 TabDescriptor.settings（§4.1 的
    *  toggles/pluginToggles/render；v0.12.0 起 viewer 卡片也有齿轮按钮） */
@@ -572,9 +574,9 @@ interface FileViewerProps {
 > **内置 viewer**（不可重复注册，全部 4 个）：markdown(0, fsRead；内嵌 HTML 支持：DOMPurify 白名单消毒、`<details>` 跨段嵌套、本地媒体 src 重写走 `/sidebar/file`；≥3 标题时浮动目录大纲。实现 `markdown-html.ts` / `MarkdownHtml.tsx` / `md-toc.tsx`，[设计文档](plans/2026-08-24-markdown-html-toc-design.md)) / html(0, fsRead, 沙箱 iframe 预览 + `htmlViewerNoSandbox` / `htmlViewerDefaultUnsafe` 两个宿主没有的逃生门) / jsonl(0, fsRead, 每条记录一行的 JSONL 预览 + 可编辑模式) / code(-100, catch-all, fsRead, **可编辑** CodeMirror + 保存 + 未提交变更提示（行号着色 / 左侧细色条 / hover blame，一个 `editorGitGutter` 开关，[设计文档](plans/2026-10-05-editor-git-gutter.md)）)。
 > code 是兜底 viewer：任何其他 viewer 未认领的文件都会落到 code（CodeMirror 文本编辑）；二进制文件经 head 重匹配找不到 sniffer，落到编辑器的下载面板。外部 viewer 注册同扩展名 + 更高 priority 即可覆盖内置的那四个。
 >
-> **「在浏览器中打开」**：**html** 与 **markdown** 两个内置 viewer 声明了 `browserUrl`，编辑器 header 会出现按钮；点击即把文件交接给浏览器，侧边栏中该文件的标签页**自动关闭**，有未保存草稿（两个 viewer 都可编辑）时先弹确认，取消则不开不关。两者的目标不同：html 走 `/sidebar/html`（自带 CSP sandbox，顶层打开仍处 opaque origin，浏览器真正渲染页面）；markdown 走 `/sidebar/file` 的 inline media URL——浏览器没有 Markdown 渲染器，新 Tab 只显示源码文本（`text/markdown; charset=utf-8`，Chromium 为 `<pre>`，**不是**渲染后的页面）。jsonl / code 不声明该字段，按钮不出现。浏览器无法原生渲染的类型不要为了「有按钮」而声明它。桌面壳（`dsh-app://app/`）不显示该按钮：Electron 只把 http(s) 弹窗交给系统浏览器，而系统浏览器没有壳进程持有的登录 cookie，新 Tab 会 401。
+> **「在浏览器中打开」**：**html** 与 **markdown** 两个内置 viewer 声明了 `browserUrl`，编辑器 header 会出现按钮；点击即把文件交接给浏览器，侧边栏中该文件的标签页**自动关闭**，有未保存草稿（两个 viewer 都可编辑）时先弹确认，取消则不开不关。两者的目标不同：html 走 `/sidebar/html`（自带 CSP sandbox，顶层打开仍处 opaque origin，浏览器真正渲染页面）；markdown 走 `/sidebar/file` 的 inline media URL，且 **URL 尾段带文件名**（`/sidebar/file/README.md?…`）——浏览器本身仍没有 Markdown 渲染器、新 Tab 默认只显示源码文本（`text/markdown; charset=utf-8`，Chromium 为 `<pre>`，**不是**插件渲染的页面），但文件名尾段让 Markdown Reader 这类按 `*://*/*.md` 匹配的阅读器扩展可以注入并渲染；没装扩展时行为不变。jsonl / code 不声明该字段，按钮不出现。浏览器无法原生渲染的类型不要为了「有按钮」而声明它。桌面壳（`dsh-app://app/`）不显示该按钮：Electron 只把 http(s) 弹窗交给系统浏览器，而系统浏览器没有壳进程持有的登录 cookie，新 Tab 会 401。
 >
-> **PDF 的「在浏览器中打开」不在 header**：PDF 属于下面的宿主接管集合，根本进不了本插件的 `EditorHost`；入口在**文件树 / 搜索结果右键菜单**，复用媒体路由 `/sidebar/file` 的 inline URL，同样受桌面壳门控，打开后不关闭宿主的 PDF 预览 tab。Markdown 也提供同一 URL 的右键入口（与 header 一致）；`.md` / `.markdown` 的响应是 `text/markdown; charset=utf-8`——没有 charset 会按 windows-1252 解码非 ASCII 文本，落到 `application/octet-stream` 则直接变成下载。阅读渲染后的 Markdown 仍用侧边栏的预览。图片本期不提供该入口。
+> **PDF 的「在浏览器中打开」不在 header**：PDF 属于下面的宿主接管集合，根本进不了本插件的 `EditorHost`；入口在**文件树 / 搜索结果右键菜单**，复用媒体路由 `/sidebar/file` 的 inline URL，同样受桌面壳门控，打开后不关闭宿主的 PDF 预览 tab。Markdown 也提供同一 URL 的右键入口（与 header 一致，**含文件名尾段**）；`.md` / `.markdown` 的响应是 `text/markdown; charset=utf-8`——没有 charset 会按 windows-1252 解码非 ASCII 文本，落到 `application/octet-stream` 则直接变成下载。尾段只用于扩展匹配：媒体路由只读 query，响应头与正文不变。阅读渲染后的 Markdown 仍用侧边栏的预览。图片本期不提供该入口。
 >
 > ⚠️ **让给宿主的格式（重要，影响你的 viewer 能不能被调用）**：DSH 0.1.7 的 `ui-sidebar-documentpreview` 自带 code / excel(xlsx,xls,csv,tsv) / office（宿主侧转 PDF）/ pdf / image / html / markdown / text 预览，并带缩放与**按目录自动刷新**——本插件原有的 image / pdf / binary-download 三个 viewer 描述符因此删除。更重要的是**路由**：插件的 `editor` 类型在 `canOpen` 里对下列扩展名一律返回 false（`src/client/native/index.ts` 的 `HOST_OWNED_EXTS`），把地址让给内置 `text` 档，**根本不会进入本插件的 `matchFileViewer`**：
 >

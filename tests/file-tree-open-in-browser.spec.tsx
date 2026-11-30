@@ -9,8 +9,10 @@
  * plugin's own editor, whose header now declares the same `browserUrl`; the
  * row menu is the other entry (and the only one for PDF). Both must appear
  * ONLY for those types, be hidden in the desktop shell (see
- * `canOpenInBrowser`), open the EXACT `mediaUrl()` URL with `_blank` +
- * `noopener`, and close nothing (the preview tab belongs to the host).
+ * `canOpenInBrowser`), open the EXACT `browserOpenUrl()` URL with `_blank` +
+ * `noopener` (the media URL; Markdown additionally carries its file name so a
+ * reader extension can match a path ending in `.md`), and close nothing (the preview tab
+ * belongs to the host).
  */
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -125,7 +127,7 @@ afterEach(() => {
 })
 
 describe('FileTree open-in-browser row', () => {
-  it('offers the row for PDF and Markdown and opens the exact media URL', async () => {
+  it('offers the row for PDF and Markdown and opens the exact open-in-browser URL', async () => {
     harness = await mountTree()
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     try {
@@ -141,9 +143,11 @@ describe('FileTree open-in-browser row', () => {
         '_blank',
         'noopener',
       )
+      // Markdown: the media URL plus the decorative file-name segment that
+      // lets a reader extension match (the mock `mediaUrl` cannot add it).
       expect(open).toHaveBeenNthCalledWith(
         2,
-        mediaUrlOf({ sessionId: 's1' }, '/tmp/notes.md'),
+        'http://host.test/sidebar/file/notes.md?sessionId=s1&path=%2Ftmp%2Fnotes.md',
         '_blank',
         'noopener',
       )

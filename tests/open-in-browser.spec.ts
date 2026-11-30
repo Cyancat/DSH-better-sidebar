@@ -8,7 +8,11 @@
  *   plugin builds (`mediaUrl` → `hostRouteUrl`), never a hand-pasted origin —
  *   a reverse proxy serves the GUI under a directory prefix;
  * - `?download=1` is NOT used: the point is the browser's own inline rendering
- *   (PDF viewer / text source), not a save.
+ *   (PDF viewer / text source), not a save;
+ * - Markdown additionally carries its base name as a trailing path segment so
+ *   a reader extension can match a path ending in `.md`. The segment is
+ *   decoration: the media route reads only the query and answers the same
+ *   bytes.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 // First import: the helper's modules probe document/window at call time.
@@ -67,29 +71,65 @@ describe('isBrowserOpenablePath', () => {
   })
 })
 
+/** Run one case with a reverse-proxy page base (`hostRouteUrl` reads it). */
+function withPageBase(base: string, body: () => void): void {
+  const document = globalThis.document as { baseURI?: string }
+  const previous = document.baseURI
+  Object.defineProperty(document, 'baseURI', { value: base, configurable: true, writable: true })
+  try {
+    body()
+  } finally {
+    Object.defineProperty(document, 'baseURI', { value: previous, configurable: true, writable: true })
+  }
+}
+
+const PROXY_BASE = 'https://host.example.test/dataops/proxy/3080/'
+
 describe('browserOpenUrl', () => {
   it('is the page-prefix-safe inline media URL (never a download)', () => {
-    const document = globalThis.document as { baseURI?: string }
-    const previous = document.baseURI
-    Object.defineProperty(document, 'baseURI', {
-      value: 'https://host.example.test/dataops/proxy/3080/',
-      configurable: true,
-      writable: true,
-    })
-    try {
+    withPageBase(PROXY_BASE, () => {
       const url = browserOpenUrl(scope, '/ws/manual.pdf')
       expect(url).toBe(
         'https://host.example.test/dataops/proxy/3080/sidebar/file'
         + '?sessionId=s1&path=%2Fws%2Fmanual.pdf&cwd=%2Fws',
       )
       expect(url).not.toContain('download=1')
-    } finally {
-      Object.defineProperty(document, 'baseURI', { value: previous, configurable: true, writable: true })
-    }
+    })
+  })
+
+  it('appends the file name for Markdown so reader extensions can match', () => {
+    withPageBase(PROXY_BASE, () => {
+      const url = browserOpenUrl(scope, '/ws/README.md')
+      expect(url).toBe(
+        'https://host.example.test/dataops/proxy/3080/sidebar/file/README.md'
+        + '?sessionId=s1&path=%2Fws%2FREADME.md&cwd=%2Fws',
+      )
+      // Decoration only: the query the media route actually reads is intact.
+      expect(new URL(url).searchParams.get('path')).toBe('/ws/README.md')
+      // A relative path resolves into the query; the suffix is the BASE name.
+      expect(browserOpenUrl(scope, 'docs/guide.markdown'))
+        .toContain('/sidebar/file/guide.markdown?')
+      // Non-ASCII / spaces are encoded in the segment only.
+      expect(browserOpenUrl(scope, '/ws/说明 文档.markdown'))
+        .toContain('/sidebar/file/%E8%AF%B4%E6%98%8E%20%E6%96%87%E6%A1%A3.markdown?')
+      // The name keeps its original case; uppercase `.MD` matching depends on
+      // the extension's own manifest, so this only pins the URL builder.
+      expect(browserOpenUrl(scope, '/ws/NOTES.MD')).toContain('/sidebar/file/NOTES.MD?')
+    })
+  })
+
+  it('leaves PDF on the bare media URL (the suffix is Markdown-only)', () => {
+    withPageBase(PROXY_BASE, () => {
+      expect(browserOpenUrl(scope, '/ws/manual.pdf')).toBe(
+        'https://host.example.test/dataops/proxy/3080/sidebar/file'
+        + '?sessionId=s1&path=%2Fws%2Fmanual.pdf&cwd=%2Fws',
+      )
+    })
   })
 
   it('resolves a relative path against the session cwd', () => {
     expect(browserOpenUrl(scope, 'docs/manual.pdf')).toContain('path=%2Fws%2Fdocs%2Fmanual.pdf')
+    expect(browserOpenUrl(scope, 'docs/manual.md')).toContain('path=%2Fws%2Fdocs%2Fmanual.md')
   })
 })
 

@@ -62,10 +62,11 @@ export function builtinViewers(): readonly FileViewerDescriptor[] {
       icon: (size: number) => <IconMarkdownOutline16 size={size} />,
       exts: ['md', 'markdown'],
       fetchStrategy: 'fsRead',
-      // The inline media URL, exactly like the file tree's row menu: the route
-      // answers `text/markdown; charset=utf-8`, so the new tab shows the source
-      // text (browsers have no Markdown renderer) rather than a rendered page.
-      // The sidebar preview remains the reading surface.
+      // The inline media URL, exactly like the file tree's row menu, with the
+      // file name appended to the pathname so a reader extension can match it.
+      // The route answers `text/markdown; charset=utf-8`, so without such an
+      // extension the new tab still shows the source text rather than a
+      // rendered page; the sidebar preview remains the reading surface.
       browserUrl: (scope, path) => browserOpenUrl(scope, path),
       component: (props) => <LazyTextEditor {...props} />,
     },
